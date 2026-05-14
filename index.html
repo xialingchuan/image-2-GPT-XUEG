@@ -1,0 +1,904 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>XUEGE电商中心AI Agent（图片处理类）</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;700&family=Manrope:wght@400;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <section class="hero">
+        <div class="hero-copy">
+          <p class="kicker">Fashion E-commerce · Image2Image Agent</p>
+          <h1>XUEGE电商中心AI Agent（图片处理类）</h1>
+          <p class="sub">双通道上传产品图与模特图，自动生成临时链接与任务请求，适合快速验证五图和详情页素材生产流程。</p>
+          <div class="row" style="margin-top:12px;">
+            <button id="logoutBtn" class="btn ghost" type="button">退出登录</button>
+            <a id="adminLink" href="/admin" class="btn ghost" type="button" style="text-decoration: none; margin-left: 8px; display: none;">用户管理</a>
+          </div>
+        </div>
+      </section>
+
+      <section class="workspace-grid">
+        <section class="panel main-panel">
+          <div class="mode-switch">
+            <button id="basicModeBtn" class="btn secondary">基础模式</button>
+            <button id="proModeBtn" class="btn ghost">专业模式</button>
+          </div>
+
+          <h2>参考图上传</h2>
+          <label>商品品类</label>
+          <select id="garmentCategorySelect">
+            <option value="top-model">上衣+模特</option>
+            <option value="set-model">上衣+下装+模特</option>
+            <option value="top-model-outdoor">上衣+模特+外景</option>
+            <option value="set-model-outdoor">上衣+下装+模特+外景</option>
+            <option value="dress">连衣裙</option>
+          </select>
+          <div class="upload-split">
+            <div class="upload-group">
+              <h3>上身产品图（正面）</h3>
+              <div class="upload-area">
+                <input id="topImageInput" type="file" accept="image/*" multiple />
+                <p>锁定上衣款式、颜色、面料和工艺细节</p>
+              </div>
+            </div>
+            <div class="upload-group">
+              <h3>上身产品图（背面）</h3>
+              <div class="upload-area">
+                <input id="topBackImageInput" type="file" accept="image/*" multiple />
+                <p>可选；若不上传则按纯色背面处理</p>
+              </div>
+            </div>
+            <div class="upload-group">
+              <h3>下身产品图（正面）</h3>
+              <div class="upload-area">
+                <input id="bottomImageInput" type="file" accept="image/*" multiple />
+                <p>锁定下装款式、颜色、面料和工艺细节</p>
+              </div>
+            </div>
+            <div class="upload-group">
+              <h3>下身产品图（背面）</h3>
+              <div class="upload-area">
+                <input id="bottomBackImageInput" type="file" accept="image/*" multiple />
+                <p>可选；若不上传则按纯色背面处理</p>
+              </div>
+            </div>
+            <div class="upload-group">
+              <h3>模特参考图</h3>
+              <div class="upload-area">
+                <input id="modelImageInput" type="file" accept="image/*" multiple />
+                <p>锁定体型、姿态、氛围和镜头语言</p>
+              </div>
+            </div>
+            <div class="upload-group">
+              <h3>上身尺寸参考图</h3>
+              <div class="upload-area">
+                <input id="fitImageInput" type="file" accept="image/*" multiple />
+                <p>用于校准上身松量、衣长落点和整体体积感</p>
+              </div>
+            </div>
+            <div class="upload-group" id="dressUploadGroup">
+              <h3>连衣裙产品图</h3>
+              <div class="upload-area">
+                <input id="dressImageInput" type="file" accept="image/*" multiple />
+                <p>锁定连衣裙款式、长度、腰线、面料和细节</p>
+              </div>
+            </div>
+            <div class="upload-group">
+              <h3>搭配参考图</h3>
+              <div class="upload-area">
+                <input id="outfitImageInput" type="file" accept="image/*" multiple />
+                <p>用于理解穿搭思路，自动生成详情页穿搭建议图</p>
+              </div>
+            </div>
+            <div class="upload-group">
+              <h3>细节图</h3>
+              <div class="upload-area">
+                <input id="detailImageInput" type="file" accept="image/*" multiple />
+                <p>可上传领口、印花、走线、面料纹理等细节参考图</p>
+              </div>
+            </div>
+            <div class="upload-group">
+              <h3>模特背景参考图</h3>
+              <div class="upload-area">
+                <input id="modelBgImageInput" type="file" accept="image/*" multiple />
+                <p>该图仅在生成“模特外景图”时作为外景背景参考使用，提示词会自动关联。</p>
+              </div>
+            </div>
+          </div>
+          <div class="row">
+            <button id="uploadAllBtn" class="btn">上传并生成临时链接</button>
+            <button id="clearBtn" class="btn ghost">清空队列</button>
+          </div>
+          <small id="totalCountHint">当前已选择 0/16 张（上身图+下身图+连衣裙图+模特图+上身尺寸图+搭配图+模特背景图总和）</small>
+          <label>货号</label>
+          <input id="skuInput" type="text" placeholder="请输入货号，例如 XG-2026-001" />
+          <small>输入货号，生成后的图片会自动以货号命名，便于后续整理和运营操作。</small>
+          <div id="thumbGrid" class="thumb-grid"></div>
+          <ul id="imageList" class="image-list"></ul>
+
+          <h2>生成参数</h2>
+          <label>目标产物</label>
+          <select id="presetSelect">
+            <option value="five">电商五图（主图/场景图/细节图）</option>
+            <option value="detail">详情页长图素材</option>
+            <option value="model-studio">模特图（棚拍）</option>
+            <option value="model-outdoor">模特外景图</option>
+            <option value="custom">自定义 Prompt</option>
+          </select>
+          <div id="modelShotCountWrap" class="row" style="margin-top:8px; display:none;">
+            <label style="margin:0;">生成图片张数</label>
+            <input id="modelShotCountInput" type="number" min="1" max="8" value="8" style="max-width:120px;" />
+            <small>仅在“模特图（棚拍）/模特外景图”下生效，系统按张数自动生成对应角度分支。</small>
+          </div>
+
+          <div id="detailSixPanel" class="panel" style="margin-top:10px;">
+            <h2>详情页六段批量生成</h2>
+            <p class="sub">一次并发创建 6 个任务并自动轮询：卖点海报 / 第二部分 / 第三部分 / 面料尺寸 / 展示 / 售后。</p>
+            <div class="inline-grid">
+              <div>
+                <label>第二部分主题</label>
+                <input id="detailPart2Input" type="text" placeholder="例如：场景穿搭卖点（通勤/日常）" />
+              </div>
+              <div>
+                <label>第三部分主题</label>
+                <input id="detailPart3Input" type="text" placeholder="例如：版型与细节拆解（领口/袖口/走线）" />
+              </div>
+            </div>
+            <div class="inline-grid" style="margin-top:10px;">
+              <div>
+                <label>第2部分快捷模板</label>
+                <select id="detailPart2QuickSelect">
+                  <option value="">手动填写</option>
+                  <option value="场景穿搭卖点（通勤/日常）">通勤日常</option>
+                  <option value="场景穿搭卖点（约会/周末）">约会周末</option>
+                  <option value="场景穿搭卖点（职场/轻商务）">职场轻商务</option>
+                  <option value="场景穿搭卖点（出游/拍照）">出游拍照</option>
+                </select>
+              </div>
+              <div>
+                <label>第3部分快捷模板</label>
+                <select id="detailPart3QuickSelect">
+                  <option value="">手动填写</option>
+                  <option value="版型与细节拆解（领口/袖口/走线/口袋）">版型细节拆解</option>
+                  <option value="显瘦逻辑拆解（肩线/腰线/裤型）">显瘦逻辑</option>
+                  <option value="工艺品质拆解（面料纹理/车线/辅料）">工艺品质</option>
+                  <option value="版型对比说明（上身效果/活动量）">版型对比说明</option>
+                </select>
+              </div>
+            </div>
+            <div class="inline-grid" style="margin-top:10px;">
+              <div>
+                <label>穿搭建议强度</label>
+                <select id="outfitSuggestionLevelSelect">
+                  <option value="balanced">平衡（推荐）</option>
+                  <option value="conservative">保守</option>
+                  <option value="aggressive">激进</option>
+                </select>
+              </div>
+              <div>
+                <label>基准尺码（默认36）</label>
+                <input id="baseSizeInput" type="text" value="36" placeholder="例如：36" />
+                <small>系统将按该尺码自动提取对应尺寸数据（默认36，可手动修改）</small>
+              </div>
+              <div>
+                <label>尺码模板类型</label>
+                <select id="sizeTemplateTypeSelect">
+                  <option value="auto">自动识别</option>
+                  <option value="dress">连衣裙模板</option>
+                  <option value="tops">上衣模板</option>
+                  <option value="pants">裤装模板</option>
+                </select>
+                <small>连衣裙模板会优先保留衣长/胸围/腰围等字段，弱化裤装字段。</small>
+              </div>
+            </div>
+            <label style="margin-top:10px;">尺码数据（JSON）</label>
+            <div class="row" style="margin-top:6px;">
+              <button id="fillSizeTableFromGuideBtn" class="btn ghost">按已上传尺寸图自动填充（36基准）</button>
+            </div>
+            <textarea id="sizeTableJsonInput" rows="8" class="intent-box"></textarea>
+            <label style="margin-top:10px;">详情页模板配置（JSON）</label>
+            <textarea id="detailTemplateJsonInput" rows="10" class="intent-box"></textarea>
+            <div class="upload-area" style="margin-top:10px;">
+              <input id="sizeImageInput" type="file" accept="image/*" />
+              <p>第四部分可上传 1 张尺寸图，系统会先识别图片内容再生成“面料+尺寸”版块。</p>
+            </div>
+            <div id="sizeThumb" class="thumb-grid"></div>
+            <div class="row">
+              <button id="uploadSizeGuideBtn" class="btn ghost">上传第4部分尺寸图并生成临时链接</button>
+            </div>
+            <pre id="sizeGuideUploadUrl" class="intent-box"></pre>
+            <div class="row">
+              <button id="createDetailSixBtn" class="btn secondary">详情页六段并发生成</button>
+            </div>
+          </div>
+
+          <div class="inline-grid four pro-only">
+            <div>
+              <label>投放渠道</label>
+              <select id="channelSelect">
+                <option value="taobao">淘宝/天猫</option>
+                <option value="douyin">抖音商城</option>
+                <option value="xiaohongshu">小红书</option>
+                <option value="multi">多渠道通用</option>
+              </select>
+            </div>
+            <div>
+              <label>风格调性</label>
+              <select id="styleSelect">
+                <option value="premium">高级质感</option>
+                <option value="clean">极简干净</option>
+                <option value="urban">都市通勤</option>
+                <option value="soft">温柔氛围</option>
+              </select>
+            </div>
+            <div>
+              <label>模特表现</label>
+              <select id="modelMoodSelect">
+                <option value="natural">自然松弛</option>
+                <option value="confident">自信利落</option>
+                <option value="sweet">亲和甜美</option>
+                <option value="cool">清冷高级</option>
+                <option value="graceful">优雅自如</option>
+              </select>
+            </div>
+            <div>
+              <label>外景真实感强度</label>
+              <select id="outdoorRealismSelect">
+                <option value="standard">标准</option>
+                <option value="strong" selected>强（推荐）</option>
+                <option value="extreme">极强</option>
+              </select>
+            </div>
+            <div>
+              <label>外景背景锁定强度</label>
+              <select id="outdoorBgLockSelect">
+                <option value="normal">普通</option>
+                <option value="strict" selected>严格（推荐）</option>
+                <option value="hard">硬锁</option>
+              </select>
+            </div>
+            <div>
+              <label>一键预设</label>
+              <button id="applyOutdoorCommercialPresetBtn" class="btn secondary" type="button">商业形象片（外景）</button>
+            </div>
+            <div>
+              <label>重点卖点</label>
+              <input id="sellingPointsInput" type="text" placeholder="如：显瘦版型,抗皱面料,垂感" />
+            </div>
+            <div>
+              <label>一致性锁定</label>
+              <select id="consistencyLockSelect">
+                <option value="on">开</option>
+                <option value="off">关</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="pro-only">
+            <label>禁用项（逗号分隔）</label>
+            <input id="negativeInput" type="text" placeholder="如：变形手指,过曝,低清晰度,杂乱背景" />
+          </div>
+
+          <div class="inline-grid four pro-only">
+            <div>
+              <label>自动一致性模式</label>
+              <select id="autoConsistencyModeSelect">
+                <option value="on">开（默认，低操作）</option>
+                <option value="off">关（手动精调）</option>
+              </select>
+            </div>
+            <div>
+              <label>五图锚点锁定</label>
+              <select id="fiveAnchorLockSelect">
+                <option value="on">开（推荐）</option>
+                <option value="off">关</option>
+              </select>
+            </div>
+            <div>
+              <label>主锚人工确认</label>
+              <select id="anchorManualConfirmSelect">
+                <option value="on">开（推荐）</option>
+                <option value="off">关</option>
+              </select>
+            </div>
+            <div>
+              <label>失败图自动重跑</label>
+              <select id="fiveAutoRetrySelect">
+                <option value="on">开（仅重跑失败图）</option>
+                <option value="off">关</option>
+              </select>
+            </div>
+            <div>
+              <label>主锚重生上限</label>
+              <input id="anchorRetryLimitInput" type="number" min="0" max="10" value="5" />
+            </div>
+            <div>
+              <label>自动推荐模板</label>
+              <select id="autoShapeTemplateSelect">
+                <option value="on">开（默认）</option>
+                <option value="off">关</option>
+              </select>
+            </div>
+          </div>
+
+          <details class="panel pro-only" style="margin-top:10px;">
+            <summary>高级选项（颜色/材质锚点）</summary>
+            <div class="inline-grid" style="margin-top:10px;">
+            <div>
+              <label>颜色锚点（HEX）</label>
+              <input id="colorAnchorInput" type="text" placeholder="例如：#C9A37E" />
+            </div>
+            <div>
+              <label>材质锚点</label>
+              <input id="materialAnchorInput" type="text" placeholder="例如：哑光棉感,中等垂感" />
+            </div>
+            </div>
+          </details>
+
+          <div id="shapeAttrPanel" class="panel pro-only" style="margin-top:10px;">
+            <h2>版型属性选择（基于参考图）</h2>
+            <small>先上传对应分类图片，再选择该分类版型属性，可多选。未选择时，系统默认根据你上传的图片自动理解。</small>
+            <div class="inline-grid" style="margin-top:10px;">
+              <div id="shapeTopGroup">
+                <label>top版型与细节属性（上衣图）</label>
+                <small class="shape-count" data-group="top">已选 0 项</small>
+                <div class="row" style="margin:4px 0 8px;">
+                  <label style="margin:0;">常用模板</label>
+                  <select class="shape-template" data-group="top" style="max-width:260px;">
+                    <option value="">不使用模板</option>
+                    <option value="修身|短款|挺括">修身短款挺括</option>
+                    <option value="宽松|长款|柔垂">宽松长款柔垂</option>
+                    <option value="合体|落肩|柔垂">合体落肩柔垂</option>
+                  </select>
+                </div>
+                <div class="row" style="margin:4px 0 8px;">
+                  <button type="button" class="btn ghost shape-bulk" data-group="top" data-action="all">全选</button>
+                  <button type="button" class="btn ghost shape-bulk" data-group="top" data-action="clear">清空</button>
+                </div>
+                <div class="row">
+                  <label><input type="checkbox" class="shape-attr" data-group="top" value="修身" /> 修身</label>
+                  <label><input type="checkbox" class="shape-attr" data-group="top" value="合体" /> 合体</label>
+                  <label><input type="checkbox" class="shape-attr" data-group="top" value="宽松" /> 宽松</label>
+                  <label><input type="checkbox" class="shape-attr" data-group="top" value="短款" /> 短款</label>
+                  <label><input type="checkbox" class="shape-attr" data-group="top" value="长款" /> 长款</label>
+                  <label><input type="checkbox" class="shape-attr" data-group="top" value="落肩" /> 落肩</label>
+                  <label><input type="checkbox" class="shape-attr" data-group="top" value="挺括" /> 挺括</label>
+                  <label><input type="checkbox" class="shape-attr" data-group="top" value="柔垂" /> 柔垂</label>
+                </div>
+                <input class="shape-custom" data-group="top" type="text" placeholder="自定义top属性（逗号分隔）" />
+              </div>
+              <div id="shapeVestGroup">
+                <label>背心版型与细节属性（上衣图）</label>
+                <small class="shape-count" data-group="vest">已选 0 项</small>
+                <div class="row" style="margin:4px 0 8px;">
+                  <label style="margin:0;">常用模板</label>
+                  <select class="shape-template" data-group="vest" style="max-width:260px;">
+                    <option value="">不使用模板</option>
+                    <option value="修身背心|短款背心|圆领">修身短款圆领</option>
+                    <option value="宽松背心|长款背心|V领">宽松长款V领</option>
+                  </select>
+                </div>
+                <div class="row" style="margin:4px 0 8px;">
+                  <button type="button" class="btn ghost shape-bulk" data-group="vest" data-action="all">全选</button>
+                  <button type="button" class="btn ghost shape-bulk" data-group="vest" data-action="clear">清空</button>
+                </div>
+                <div class="row">
+                  <label><input type="checkbox" class="shape-attr" data-group="vest" value="短款背心" /> 短款背心</label>
+                  <label><input type="checkbox" class="shape-attr" data-group="vest" value="长款背心" /> 长款背心</label>
+                  <label><input type="checkbox" class="shape-attr" data-group="vest" value="修身背心" /> 修身背心</label>
+                  <label><input type="checkbox" class="shape-attr" data-group="vest" value="宽松背心" /> 宽松背心</label>
+                  <label><input type="checkbox" class="shape-attr" data-group="vest" value="圆领" /> 圆领</label>
+                  <label><input type="checkbox" class="shape-attr" data-group="vest" value="V领" /> V领</label>
+                  <label><input type="checkbox" class="shape-attr" data-group="vest" value="螺纹边" /> 螺纹边</label>
+                  <label><input type="checkbox" class="shape-attr" data-group="vest" value="弹力贴身" /> 弹力贴身</label>
+                </div>
+                <input class="shape-custom" data-group="vest" type="text" placeholder="自定义背心属性（逗号分隔）" />
+              </div>
+              <div id="shapeOuterwearGroup">
+                <label>外套版型与细节属性（上衣图）</label>
+                <small class="shape-count" data-group="outerwear">已选 0 项</small>
+                <div class="row" style="margin:4px 0 8px;">
+                  <label style="margin:0;">常用模板</label>
+                  <select class="shape-template" data-group="outerwear" style="max-width:260px;">
+                    <option value="">不使用模板</option>
+                    <option value="廓形外套|中长外套|翻领">通勤廓形翻领</option>
+                    <option value="收腰外套|短外套|挺括肩线">收腰短外套</option>
+                  </select>
+                </div>
+                <div class="row" style="margin:4px 0 8px;">
+                  <button type="button" class="btn ghost shape-bulk" data-group="outerwear" data-action="all">全选</button>
+                  <button type="button" class="btn ghost shape-bulk" data-group="outerwear" data-action="clear">清空</button>
+                </div>
+                <div class="row">
+                  <label><input type="checkbox" class="shape-attr" data-group="outerwear" value="廓形外套" /> 廓形外套</label>
+                  <label><input type="checkbox" class="shape-attr" data-group="outerwear" value="收腰外套" /> 收腰外套</label>
+                  <label><input type="checkbox" class="shape-attr" data-group="outerwear" value="短外套" /> 短外套</label>
+                  <label><input type="checkbox" class="shape-attr" data-group="outerwear" value="中长外套" /> 中长外套</label>
+                  <label><input type="checkbox" class="shape-attr" data-group="outerwear" value="挺括肩线" /> 挺括肩线</label>
+                  <label><input type="checkbox" class="shape-attr" data-group="outerwear" value="落肩外套" /> 落肩外套</label>
+                  <label><input type="checkbox" class="shape-attr" data-group="outerwear" value="双排扣" /> 双排扣</label>
+                  <label><input type="checkbox" class="shape-attr" data-group="outerwear" value="翻领" /> 翻领</label>
+                </div>
+                <input class="shape-custom" data-group="outerwear" type="text" placeholder="自定义外套属性（逗号分隔）" />
+              </div>
+              <div id="shapeKnitGroup">
+                <label>针织衫版型与细节属性（上衣图）</label>
+                <small class="shape-count" data-group="knit">已选 0 项</small>
+                <div class="row" style="margin:4px 0 8px;">
+                  <label style="margin:0;">常用模板</label>
+                  <select class="shape-template" data-group="knit" style="max-width:260px;">
+                    <option value="">不使用模板</option>
+                    <option value="修身针织|圆领针织|坑条纹理">修身圆领坑条</option>
+                    <option value="宽松针织|高领针织|软糯垂感">宽松高领软糯</option>
+                  </select>
+                </div>
+                <div class="row" style="margin:4px 0 8px;">
+                  <button type="button" class="btn ghost shape-bulk" data-group="knit" data-action="all">全选</button>
+                  <button type="button" class="btn ghost shape-bulk" data-group="knit" data-action="clear">清空</button>
+                </div>
+                <div class="row">
+                  <label><input type="checkbox" class="shape-attr" data-group="knit" value="修身针织" /> 修身针织</label>
+                  <label><input type="checkbox" class="shape-attr" data-group="knit" value="宽松针织" /> 宽松针织</label>
+                  <label><input type="checkbox" class="shape-attr" data-group="knit" value="短款针织" /> 短款针织</label>
+                  <label><input type="checkbox" class="shape-attr" data-group="knit" value="长款针织" /> 长款针织</label>
+                  <label><input type="checkbox" class="shape-attr" data-group="knit" value="圆领针织" /> 圆领针织</label>
+                  <label><input type="checkbox" class="shape-attr" data-group="knit" value="高领针织" /> 高领针织</label>
+                  <label><input type="checkbox" class="shape-attr" data-group="knit" value="坑条纹理" /> 坑条纹理</label>
+                  <label><input type="checkbox" class="shape-attr" data-group="knit" value="软糯垂感" /> 软糯垂感</label>
+                </div>
+                <input class="shape-custom" data-group="knit" type="text" placeholder="自定义针织衫属性（逗号分隔）" />
+              </div>
+              <div id="shapeBottomGroup">
+                <label>bottom版型与细节属性（下装图）</label>
+                <small class="shape-count" data-group="bottom">已选 0 项</small>
+                <div class="row" style="margin:4px 0 8px;">
+                  <label style="margin:0;">常用模板</label>
+                  <select class="shape-template" data-group="bottom" style="max-width:260px;">
+                    <option value="">不使用模板</option>
+                    <option value="直筒|高腰|九分">直筒高腰九分</option>
+                    <option value="阔腿|高腰|拖地">阔腿高腰拖地</option>
+                  </select>
+                </div>
+                <div class="row" style="margin:4px 0 8px;">
+                  <button type="button" class="btn ghost shape-bulk" data-group="bottom" data-action="all">全选</button>
+                  <button type="button" class="btn ghost shape-bulk" data-group="bottom" data-action="clear">清空</button>
+                </div>
+                <div class="row">
+                  <label><input type="checkbox" class="shape-attr" data-group="bottom" value="修身" /> 修身</label>
+                  <label><input type="checkbox" class="shape-attr" data-group="bottom" value="直筒" /> 直筒</label>
+                  <label><input type="checkbox" class="shape-attr" data-group="bottom" value="阔腿" /> 阔腿</label>
+                  <label><input type="checkbox" class="shape-attr" data-group="bottom" value="锥形" /> 锥形</label>
+                  <label><input type="checkbox" class="shape-attr" data-group="bottom" value="高腰" /> 高腰</label>
+                  <label><input type="checkbox" class="shape-attr" data-group="bottom" value="中腰" /> 中腰</label>
+                  <label><input type="checkbox" class="shape-attr" data-group="bottom" value="低腰" /> 低腰</label>
+                  <label><input type="checkbox" class="shape-attr" data-group="bottom" value="九分" /> 九分</label>
+                  <label><input type="checkbox" class="shape-attr" data-group="bottom" value="拖地" /> 拖地</label>
+                </div>
+                <input class="shape-custom" data-group="bottom" type="text" placeholder="自定义bottom属性（逗号分隔）" />
+              </div>
+              <div id="shapePantsGroup">
+                <label>裤子版型与细节属性（下装图）</label>
+                <small class="shape-count" data-group="pants">已选 0 项</small>
+                <div class="row" style="margin:4px 0 8px;">
+                  <label style="margin:0;">常用模板</label>
+                  <select class="shape-template" data-group="pants" style="max-width:260px;">
+                    <option value="">不使用模板</option>
+                    <option value="直筒裤|高腰裤|九分裤">通勤直筒九分</option>
+                    <option value="阔腿裤|高腰裤|拖地裤">阔腿拖地</option>
+                  </select>
+                </div>
+                <div class="row" style="margin:4px 0 8px;">
+                  <button type="button" class="btn ghost shape-bulk" data-group="pants" data-action="all">全选</button>
+                  <button type="button" class="btn ghost shape-bulk" data-group="pants" data-action="clear">清空</button>
+                </div>
+                <div class="row">
+                  <label><input type="checkbox" class="shape-attr" data-group="pants" value="直筒裤" /> 直筒裤</label>
+                  <label><input type="checkbox" class="shape-attr" data-group="pants" value="阔腿裤" /> 阔腿裤</label>
+                  <label><input type="checkbox" class="shape-attr" data-group="pants" value="锥形裤" /> 锥形裤</label>
+                  <label><input type="checkbox" class="shape-attr" data-group="pants" value="微喇裤" /> 微喇裤</label>
+                  <label><input type="checkbox" class="shape-attr" data-group="pants" value="高腰裤" /> 高腰裤</label>
+                  <label><input type="checkbox" class="shape-attr" data-group="pants" value="中腰裤" /> 中腰裤</label>
+                  <label><input type="checkbox" class="shape-attr" data-group="pants" value="九分裤" /> 九分裤</label>
+                  <label><input type="checkbox" class="shape-attr" data-group="pants" value="拖地裤" /> 拖地裤</label>
+                </div>
+                <input class="shape-custom" data-group="pants" type="text" placeholder="自定义裤子属性（逗号分隔）" />
+              </div>
+              <div id="shapeSkirtGroup">
+                <label>短裙版型与细节属性（下装图）</label>
+                <small class="shape-count" data-group="skirt">已选 0 项</small>
+                <div class="row" style="margin:4px 0 8px;">
+                  <label style="margin:0;">常用模板</label>
+                  <select class="shape-template" data-group="skirt" style="max-width:260px;">
+                    <option value="">不使用模板</option>
+                    <option value="A字短裙|高腰短裙">A字高腰</option>
+                    <option value="百褶短裙|高腰短裙">百褶学院</option>
+                  </select>
+                </div>
+                <div class="row" style="margin:4px 0 8px;">
+                  <button type="button" class="btn ghost shape-bulk" data-group="skirt" data-action="all">全选</button>
+                  <button type="button" class="btn ghost shape-bulk" data-group="skirt" data-action="clear">清空</button>
+                </div>
+                <div class="row">
+                  <label><input type="checkbox" class="shape-attr" data-group="skirt" value="A字短裙" /> A字短裙</label>
+                  <label><input type="checkbox" class="shape-attr" data-group="skirt" value="包臀短裙" /> 包臀短裙</label>
+                  <label><input type="checkbox" class="shape-attr" data-group="skirt" value="百褶短裙" /> 百褶短裙</label>
+                  <label><input type="checkbox" class="shape-attr" data-group="skirt" value="伞摆短裙" /> 伞摆短裙</label>
+                  <label><input type="checkbox" class="shape-attr" data-group="skirt" value="高腰短裙" /> 高腰短裙</label>
+                  <label><input type="checkbox" class="shape-attr" data-group="skirt" value="低腰短裙" /> 低腰短裙</label>
+                  <label><input type="checkbox" class="shape-attr" data-group="skirt" value="不对称裙摆" /> 不对称裙摆</label>
+                  <label><input type="checkbox" class="shape-attr" data-group="skirt" value="侧开衩" /> 侧开衩</label>
+                </div>
+                <input class="shape-custom" data-group="skirt" type="text" placeholder="自定义短裙属性（逗号分隔）" />
+              </div>
+              <div id="shapeShortsGroup">
+                <label>短裤版型与细节属性（下装图）</label>
+                <small class="shape-count" data-group="shorts">已选 0 项</small>
+                <div class="row" style="margin:4px 0 8px;">
+                  <label style="margin:0;">常用模板</label>
+                  <select class="shape-template" data-group="shorts" style="max-width:260px;">
+                    <option value="">不使用模板</option>
+                    <option value="西装短裤|高腰短裤|宽松裤腿">通勤西装短裤</option>
+                    <option value="工装短裤|低腰短裤|直筒短裤">工装休闲短裤</option>
+                  </select>
+                </div>
+                <div class="row" style="margin:4px 0 8px;">
+                  <button type="button" class="btn ghost shape-bulk" data-group="shorts" data-action="all">全选</button>
+                  <button type="button" class="btn ghost shape-bulk" data-group="shorts" data-action="clear">清空</button>
+                </div>
+                <div class="row">
+                  <label><input type="checkbox" class="shape-attr" data-group="shorts" value="高腰短裤" /> 高腰短裤</label>
+                  <label><input type="checkbox" class="shape-attr" data-group="shorts" value="低腰短裤" /> 低腰短裤</label>
+                  <label><input type="checkbox" class="shape-attr" data-group="shorts" value="直筒短裤" /> 直筒短裤</label>
+                  <label><input type="checkbox" class="shape-attr" data-group="shorts" value="A字短裤" /> A字短裤</label>
+                  <label><input type="checkbox" class="shape-attr" data-group="shorts" value="工装短裤" /> 工装短裤</label>
+                  <label><input type="checkbox" class="shape-attr" data-group="shorts" value="西装短裤" /> 西装短裤</label>
+                  <label><input type="checkbox" class="shape-attr" data-group="shorts" value="宽松裤腿" /> 宽松裤腿</label>
+                  <label><input type="checkbox" class="shape-attr" data-group="shorts" value="修身裤腿" /> 修身裤腿</label>
+                </div>
+                <input class="shape-custom" data-group="shorts" type="text" placeholder="自定义短裤属性（逗号分隔）" />
+              </div>
+              <div id="shapeTopMaterialGroup">
+                <label>上衣面料属性（上衣图）</label>
+                <small class="shape-count" data-group="topMaterial">已选 0 项</small>
+                <div class="row" style="margin:4px 0 8px;">
+                  <button type="button" class="btn ghost shape-bulk" data-group="topMaterial" data-action="all">全选</button>
+                  <button type="button" class="btn ghost shape-bulk" data-group="topMaterial" data-action="clear">清空</button>
+                </div>
+                <div class="row">
+                  <label><input type="checkbox" class="shape-attr" data-group="topMaterial" value="纯棉" /> 纯棉</label>
+                  <label><input type="checkbox" class="shape-attr" data-group="topMaterial" value="针织" /> 针织</label>
+                  <label><input type="checkbox" class="shape-attr" data-group="topMaterial" value="雪纺" /> 雪纺</label>
+                  <label><input type="checkbox" class="shape-attr" data-group="topMaterial" value="缎面" /> 缎面</label>
+                  <label><input type="checkbox" class="shape-attr" data-group="topMaterial" value="牛仔" /> 牛仔</label>
+                  <label><input type="checkbox" class="shape-attr" data-group="topMaterial" value="麻感" /> 麻感</label>
+                </div>
+                <input class="shape-custom" data-group="topMaterial" type="text" placeholder="自定义上衣面料属性（逗号分隔）" />
+              </div>
+              <div id="shapeBottomMaterialGroup">
+                <label>下装面料属性（下装图）</label>
+                <small class="shape-count" data-group="bottomMaterial">已选 0 项</small>
+                <div class="row" style="margin:4px 0 8px;">
+                  <button type="button" class="btn ghost shape-bulk" data-group="bottomMaterial" data-action="all">全选</button>
+                  <button type="button" class="btn ghost shape-bulk" data-group="bottomMaterial" data-action="clear">清空</button>
+                </div>
+                <div class="row">
+                  <label><input type="checkbox" class="shape-attr" data-group="bottomMaterial" value="牛仔" /> 牛仔</label>
+                  <label><input type="checkbox" class="shape-attr" data-group="bottomMaterial" value="西装面料" /> 西装面料</label>
+                  <label><input type="checkbox" class="shape-attr" data-group="bottomMaterial" value="棉感" /> 棉感</label>
+                  <label><input type="checkbox" class="shape-attr" data-group="bottomMaterial" value="挺括" /> 挺括</label>
+                  <label><input type="checkbox" class="shape-attr" data-group="bottomMaterial" value="柔垂" /> 柔垂</label>
+                </div>
+                <input class="shape-custom" data-group="bottomMaterial" type="text" placeholder="自定义下装面料属性（逗号分隔）" />
+              </div>
+              <div id="shapeDressGroup">
+                <label>dress版型与细节属性（连衣裙图）</label>
+                <small class="shape-count" data-group="dress">已选 0 项</small>
+                <div class="row" style="margin:4px 0 8px;">
+                  <label style="margin:0;">常用模板</label>
+                  <select class="shape-template" data-group="dress" style="max-width:260px;">
+                    <option value="">不使用模板</option>
+                    <option value="A字|高腰线|伞摆">A字高腰伞摆</option>
+                    <option value="X型|收腰|修身">收腰X型修身</option>
+                  </select>
+                </div>
+                <div class="row" style="margin:4px 0 8px;">
+                  <button type="button" class="btn ghost shape-bulk" data-group="dress" data-action="all">全选</button>
+                  <button type="button" class="btn ghost shape-bulk" data-group="dress" data-action="clear">清空</button>
+                </div>
+                <div class="row">
+                  <label><input type="checkbox" class="shape-attr" data-group="dress" value="修身" /> 修身</label>
+                  <label><input type="checkbox" class="shape-attr" data-group="dress" value="A字" /> A字</label>
+                  <label><input type="checkbox" class="shape-attr" data-group="dress" value="H型" /> H型</label>
+                  <label><input type="checkbox" class="shape-attr" data-group="dress" value="X型" /> X型</label>
+                  <label><input type="checkbox" class="shape-attr" data-group="dress" value="伞摆" /> 伞摆</label>
+                  <label><input type="checkbox" class="shape-attr" data-group="dress" value="直身" /> 直身</label>
+                  <label><input type="checkbox" class="shape-attr" data-group="dress" value="高腰线" /> 高腰线</label>
+                  <label><input type="checkbox" class="shape-attr" data-group="dress" value="收腰" /> 收腰</label>
+                </div>
+                <input class="shape-custom" data-group="dress" type="text" placeholder="自定义连衣裙版型属性（逗号分隔）" />
+              </div>
+              <div id="shapeDressMaterialGroup">
+                <label>连衣裙面料属性（连衣裙图）</label>
+                <small class="shape-count" data-group="dressMaterial">已选 0 项</small>
+                <div class="row" style="margin:4px 0 8px;">
+                  <button type="button" class="btn ghost shape-bulk" data-group="dressMaterial" data-action="all">全选</button>
+                  <button type="button" class="btn ghost shape-bulk" data-group="dressMaterial" data-action="clear">清空</button>
+                </div>
+                <div class="row">
+                  <label><input type="checkbox" class="shape-attr" data-group="dressMaterial" value="雪纺" /> 雪纺</label>
+                  <label><input type="checkbox" class="shape-attr" data-group="dressMaterial" value="缎面" /> 缎面</label>
+                  <label><input type="checkbox" class="shape-attr" data-group="dressMaterial" value="针织" /> 针织</label>
+                  <label><input type="checkbox" class="shape-attr" data-group="dressMaterial" value="棉麻" /> 棉麻</label>
+                  <label><input type="checkbox" class="shape-attr" data-group="dressMaterial" value="挺括" /> 挺括</label>
+                  <label><input type="checkbox" class="shape-attr" data-group="dressMaterial" value="柔垂" /> 柔垂</label>
+                </div>
+                <input class="shape-custom" data-group="dressMaterial" type="text" placeholder="自定义连衣裙面料属性（逗号分隔）" />
+              </div>
+              <div id="shapeModelGroup">
+                <label>模特参考图版型与姿态属性（模特图）</label>
+                <small class="shape-count" data-group="model">已选 0 项</small>
+                <div class="row" style="margin:4px 0 8px;">
+                  <button type="button" class="btn ghost shape-bulk" data-group="model" data-action="all">全选</button>
+                  <button type="button" class="btn ghost shape-bulk" data-group="model" data-action="clear">清空</button>
+                </div>
+                <div class="row">
+                  <label><input type="checkbox" class="shape-attr" data-group="model" value="站姿正面" /> 站姿正面</label>
+                  <label><input type="checkbox" class="shape-attr" data-group="model" value="侧身" /> 侧身</label>
+                  <label><input type="checkbox" class="shape-attr" data-group="model" value="背面" /> 背面</label>
+                  <label><input type="checkbox" class="shape-attr" data-group="model" value="行走感" /> 行走感</label>
+                  <label><input type="checkbox" class="shape-attr" data-group="model" value="手扶腰" /> 手扶腰</label>
+                  <label><input type="checkbox" class="shape-attr" data-group="model" value="自然垂手" /> 自然垂手</label>
+                </div>
+                <input class="shape-custom" data-group="model" type="text" placeholder="自定义模特姿态属性（逗号分隔）" />
+              </div>
+            </div>
+          </div>
+
+          <div class="row">
+            <button id="composePromptBtn" class="btn secondary">自动生成 Prompt</button>
+          </div>
+
+          <label>系统理解摘要</label>
+          <pre id="intentSummary" class="intent-box"></pre>
+
+          <label>Prompt</label>
+          <textarea id="promptInput" rows="6"></textarea>
+
+          <div class="inline-grid pro-only">
+            <div>
+              <label>宽高比</label>
+              <select id="ratioSelect">
+                <option value="auto">auto</option>
+                <option value="1:1">1:1</option>
+                <option value="9:16">9:16</option>
+                <option value="16:9">16:9</option>
+                <option value="4:3">4:3</option>
+                <option value="3:4">3:4</option>
+              </select>
+            </div>
+            <div>
+              <label>清晰度</label>
+              <select id="resolutionSelect">
+                <option value="1K">1K</option>
+                <option value="2K">2K</option>
+                <option value="4K">4K</option>
+              </select>
+            </div>
+            <div>
+              <label>回调地址（可选）</label>
+              <input id="callbackUrl" type="url" placeholder="https://your-domain.com/callback" />
+            </div>
+          </div>
+
+          <div class="row">
+            <button id="createTaskBtn" class="btn">创建生成任务</button>
+            <button id="createBatchBtn" class="btn secondary">五图批量生成</button>
+            <button id="pollTaskBtn" class="btn secondary">查询任务状态</button>
+          </div>
+
+          <label>批量任务结果</label>
+          <div class="row" style="margin-top:6px;">
+            <button id="batchFilterAllBtn" class="btn ghost">显示全部</button>
+            <button id="batchFilterAnchorBtn" class="btn ghost">仅看锚点</button>
+            <button id="batchFilterFailedBtn" class="btn ghost">仅看失败</button>
+          </div>
+          <pre id="batchResultBox" class="intent-box"></pre>
+        </section>
+      </section>
+
+      <section class="panel">
+        <div class="result-head">
+          <h2>生成结果预览</h2>
+          <button id="downloadBatchBtn" class="btn secondary">批量下载5图</button>
+          <button id="downloadZipBtn" class="btn secondary">下载ZIP</button>
+          <button id="downloadPsdPackBtn" class="btn secondary">导出PSD素材包</button>
+        </div>
+        <div class="row" style="margin-top:8px;">
+          <label style="margin:0;">创建PSD分层文件</label>
+          <select id="psdRealCutoutSelect" style="max-width:220px;">
+            <option value="off">否（默认不创建）</option>
+            <option value="on">是（创建分层）</option>
+          </select>
+        </div>
+        <small id="resultActionMsg">说明：默认下载最新一组5图。</small>
+        <div id="resultGallery" class="result-gallery"></div>
+      </section>
+
+      <section class="panel cover-panel">
+        <div class="section-badge">Part 2 · Video Cover</div>
+        <h2>短视频封面制作</h2>
+        <p class="sub">上传 1 张衣服图或模特图，自动生成适配抖音/视频号的封面图。</p>
+        <div class="inline-grid">
+          <div>
+            <label>目标平台</label>
+            <select id="coverPlatformSelect">
+              <option value="douyin">抖音封面（9:16）</option>
+              <option value="wechat">视频号封面（3:4）</option>
+            </select>
+          </div>
+          <div>
+            <label>封面风格</label>
+            <select id="coverStyleSelect">
+              <option value="clean">干净高级</option>
+              <option value="impact">强视觉冲击</option>
+              <option value="story">剧情感氛围</option>
+              <option value="minimal">极简留白</option>
+              <option value="trend">潮流街头</option>
+              <option value="luxury">轻奢质感</option>
+              <option value="fresh">清新自然</option>
+              <option value="retro">复古电影感</option>
+            </select>
+          </div>
+          <div>
+            <label>封面强度档位</label>
+            <select id="coverIntensitySelect">
+              <option value="magazine">Magazine（推荐）</option>
+              <option value="viral">Viral（高点击）</option>
+              <option value="minimal">Minimal（克制）</option>
+            </select>
+          </div>
+          <div>
+            <label>字体气质</label>
+            <select id="coverFontToneSelect">
+              <option value="serif">Serif（杂志感）</option>
+              <option value="sans">Sans（现代感）</option>
+            </select>
+          </div>
+          <div>
+            <label>标题字体</label>
+            <select id="coverTitleFontSelect">
+              <option value="auto">AI自动生成（默认不指定）</option>
+              <option value="source-serif">思源宋体</option>
+              <option value="source-sans">思源黑体</option>
+              <option value="youshe-title">优设标题黑</option>
+              <option value="harmonyos-sans">HarmonyOS Sans</option>
+              <option value="canger-yumo">仓耳与墨</option>
+              <option value="zcool-gdh">站酷高端黑</option>
+              <option value="montserrat">Montserrat</option>
+            </select>
+          </div>
+          <div>
+            <label>副标字体</label>
+            <select id="coverSubtitleFontSelect">
+              <option value="auto">AI自动生成（默认不指定）</option>
+              <option value="source-serif">思源宋体</option>
+              <option value="source-sans">思源黑体</option>
+              <option value="youshe-title">优设标题黑</option>
+              <option value="harmonyos-sans">HarmonyOS Sans</option>
+              <option value="canger-yumo">仓耳与墨</option>
+              <option value="zcool-gdh">站酷高端黑</option>
+              <option value="montserrat">Montserrat</option>
+            </select>
+          </div>
+          <div>
+            <label>文案字体</label>
+            <select id="coverBodyFontSelect">
+              <option value="auto">AI自动生成（默认不指定）</option>
+              <option value="source-serif">思源宋体</option>
+              <option value="source-sans">思源黑体</option>
+              <option value="youshe-title">优设标题黑</option>
+              <option value="harmonyos-sans">HarmonyOS Sans</option>
+              <option value="canger-yumo">仓耳与墨</option>
+              <option value="zcool-gdh">站酷高端黑</option>
+              <option value="montserrat">Montserrat</option>
+            </select>
+          </div>
+          <div>
+            <label>标题字重</label>
+            <select id="coverTitleWeightSelect">
+              <option value="auto">系统自动推荐（默认）</option>
+              <option value="light">Light（细）</option>
+              <option value="regular">Regular（常规）</option>
+              <option value="medium">Medium（中等）</option>
+              <option value="semibold">Semibold（偏粗）</option>
+              <option value="bold">Bold（粗体）</option>
+              <option value="black">Black（特粗）</option>
+            </select>
+          </div>
+          <div>
+            <label>副标字重</label>
+            <select id="coverSubtitleWeightSelect">
+              <option value="auto">系统自动推荐（默认）</option>
+              <option value="light">Light（细）</option>
+              <option value="regular">Regular（常规）</option>
+              <option value="medium">Medium（中等）</option>
+              <option value="semibold">Semibold（偏粗）</option>
+              <option value="bold">Bold（粗体）</option>
+              <option value="black">Black（特粗）</option>
+            </select>
+          </div>
+          <div>
+            <label>文案字重</label>
+            <select id="coverBodyWeightSelect">
+              <option value="auto">系统自动推荐（默认）</option>
+              <option value="light">Light（细）</option>
+              <option value="regular">Regular（常规）</option>
+              <option value="medium">Medium（中等）</option>
+              <option value="semibold">Semibold（偏粗）</option>
+              <option value="bold">Bold（粗体）</option>
+              <option value="black">Black（特粗）</option>
+            </select>
+          </div>
+          <div>
+            <label>标题排版风格</label>
+            <select id="coverTitleLayoutSelect">
+              <option value="slash">斜杠风</option>
+              <option value="vertical">竖排风</option>
+              <option value="bold">大字压图风</option>
+            </select>
+          </div>
+          <div>
+            <label>封面卖点</label>
+            <input id="coverHookInput" type="text" placeholder="例如：显瘦穿搭 / 通勤高级感" />
+          </div>
+        </div>
+
+        <div class="upload-area" style="margin-top:10px;">
+          <input id="coverImageInput" type="file" accept="image/*" multiple />
+          <p>可上传多张参考图（模特图 + 产品图），总数建议 2-8 张</p>
+        </div>
+        <div id="coverThumb" class="thumb-grid"></div>
+        <div class="row">
+          <button id="uploadCoverRefsBtn" class="btn secondary">上传封面参考图并生成临时链接</button>
+        </div>
+        <pre id="coverUploadUrls" class="intent-box"></pre>
+
+        <div class="row">
+          <button id="generateCoverBtn" class="btn">制作短视频封面</button>
+          <button id="generateCoverDualBtn" class="btn secondary">一键生成双平台封面</button>
+          <button id="clearCoverSelectionMemoryBtn" class="btn ghost">清空勾选记忆</button>
+        </div>
+        <small id="coverActionMsg">说明：可先上传参考图，再生成短视频封面。</small>
+        <div id="coverResultGallery" class="result-gallery"></div>
+      </section>
+
+      <div style="display:none">
+        <input id="apiKey" type="text" value="" />
+        <input id="createTaskUrl" type="text" value="/api/create-task" />
+        <input id="queryTaskUrl" type="text" value="/api/task-detail" />
+        <input id="uploadApiUrl" type="text" value="/api/upload" />
+        <select id="uploadMethodSelect"><option value="POST" selected>POST</option></select>
+        <select id="uploadBodyModeSelect"><option value="multipart" selected>multipart</option></select>
+        <input id="uploadFieldNameInput" type="text" value="file" />
+        <input id="uploadUrlFieldInput" type="text" value="url" />
+        <button id="saveConfigBtn"></button>
+        <button id="diagnoseBtn"></button>
+        <button id="fixApiPathBtn"></button>
+        <pre id="logBox"></pre>
+        <pre id="payloadPreview"></pre>
+        <div id="urlTagList"></div>
+      </div>
+    </main>
+
+    <script src="./app.js"></script>
+  </body>
+  </html>

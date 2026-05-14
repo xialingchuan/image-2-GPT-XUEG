@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>用户管理 - XUEGE 电商中心 AI Agent</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;700&family=Manrope:wght@400;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./styles.css" />
+    <style>
+      .admin-container { max-width: 960px; margin: 0 auto; padding: 40px 20px; }
+      .admin-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
+      .btn-primary { background: #2b7de9; color: #fff; border: none; padding: 10px 16px; border-radius: 8px; cursor: pointer; }
+      .btn-danger { background: #ef4444; color: #fff; border: none; padding: 6px 12px; border-radius: 6px; cursor: pointer; }
+      .btn-warn { background: #f59e0b; color: #fff; border: none; padding: 6px 12px; border-radius: 6px; cursor: pointer; }
+      .btn-ghost { background: transparent; border: 1px solid #ccc; padding: 6px 12px; border-radius: 6px; cursor: pointer; }
+      .user-table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
+      .user-table th, .user-table td { padding: 12px 16px; text-align: left; border-bottom: 1px solid #f0f0f0; }
+      .user-table th { background: #f8fafc; font-weight: 600; color: #334155; }
+      .role-badge { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 12px; font-weight: 600; }
+      .role-admin { background: #dbeafe; color: #1e40af; }
+      .role-user { background: #f1f5f9; color: #475569; }
+      .status-badge { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
+      .status-active { background: #22c55e; }
+      .status-disabled { background: #ef4444; }
+      .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.4); display: grid; place-items: center; z-index: 1000; }
+      .modal-card { background: #fff; border-radius: 12px; padding: 24px; width: min(480px, 90vw); max-height: 90vh; overflow-y: auto; }
+      .checkbox-group { display: flex; gap: 16px; margin: 8px 0; }
+      .toast { position: fixed; bottom: 24px; right: 24px; background: #1e293b; color: #fff; padding: 12px 20px; border-radius: 8px; animation: slideIn 0.3s; z-index: 2000; }
+      @keyframes slideIn { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+    </style>
+  </head>
+  <body>
+    <div id="root" class="admin-container">
+      <div class="admin-header">
+        <h1>用户管理</h1>
+        <div>
+          <a href="/" class="btn-ghost" style="text-decoration: none; margin-right: 8px;">返回首页</a>
+          <button id="createUserBtn" class="btn-primary">创建用户</button>
+        </div>
+      </div>
+
+      <table class="user-table">
+        <thead>
+          <tr>
+            <th>用户名</th>
+            <th>角色</th>
+            <th>分辨率权限</th>
+            <th>状态</th>
+            <th>操作</th>
+          </tr>
+        </thead>
+        <tbody id="userTableBody">
+          <!-- 动态填充 -->
+        </tbody>
+      </table>
+    </div>
+
+    <!-- 创建/编辑弹窗 -->
+    <div id="userModal" class="modal-overlay" style="display: none;">
+      <div class="modal-card">
+        <h2 id="modalTitle" style="margin-top: 0;">创建用户</h2>
+        <form id="userForm">
+          <div style="margin-bottom: 12px;">
+            <label>用户名</label>
+            <input id="usernameInput" type="text" required style="width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 6px;" />
+          </div>
+          <div style="margin-bottom: 12px;" id="passwordWrap">
+            <label>密码</label>
+            <input id="passwordInput" type="text" required style="width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 6px;" />
+          </div>
+          <div style="margin-bottom: 12px;">
+            <label>角色</label>
+            <select id="roleSelect" style="width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 6px;">
+              <option value="user">普通用户</option>
+              <option value="admin">管理员</option>
+            </select>
+          </div>
+          <div style="margin-bottom: 16px;">
+            <label>分辨率权限 (可多选)</label>
+            <div class="checkbox-group">
+              <label><input type="checkbox" name="res" value="1K" checked /> 1K</label>
+              <label><input type="checkbox" name="res" value="2K" /> 2K</label>
+              <label><input type="checkbox" name="res" value="4K" /> 4K</label>
+            </div>
+          </div>
+          <div style="display: flex; gap: 10px; justify-content: flex-end;">
+            <button type="button" id="cancelModalBtn" class="btn-ghost">取消</button>
+            <button type="submit" id="saveUserBtn" class="btn-primary">保存</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <script src="./admin.js"></script>
+  </body>
+</html>
